@@ -5,7 +5,12 @@ import java.util.AbstractList;
 import java.util.List;
 import java.util.Locale;
 
-public class Tree {
+import java.io.File;
+import java.io.PrintWriter;
+import java.util.Scanner;
+
+
+public class Trie {
 
     private static class Node {
         Node[] children = new Node[ALPHABET_SIZE]; // создаём массива ссылок на дочерние узлы
@@ -25,7 +30,7 @@ public class Tree {
             char c = w.charAt(i); // берём текущий символ
             int idx = charToIndex(c); // перевод символа a,..,z -> 0,...,25
             if (current.children[idx] == null){
-                current.children[idx] == new Node();} // если по текущей букве нету ребёнка, то создаём новый узел
+                current.children[idx] = new Node();} // если по текущей букве нету ребёнка, то создаём новый узел
             current = current.children[idx]; // переходим на узел ребёнка, и уже далее от него производим все взаимодейтсвия заного. (так и строется дерево)
         }
         current.terminal = true; // флаг того, что на данном этапе заканчивается слово
@@ -92,6 +97,15 @@ public class Tree {
 
     // все слова по префиксу
     public List<String> getByPrefix(String prefix) {
+
+        if (prefix == null || prefix.trim().isEmpty()) {
+            // вернуть все слова в дереве
+            StringList result = new StringList();
+            dfs(root, new StringBuilder(), result);
+            return result;
+        }
+
+
         String p = normalizeWord(prefix);
 
         Node node = traverse(p);
@@ -134,7 +148,7 @@ public class Tree {
         @Override
         public String get(int index){
             if (index < 0 || index >= size){
-                throw new ArrayIndexOutOfBoundsException(
+                throw new IndexOutOfBoundsException(
                         "Index: " + index + ", Size: " + size
                 );
             }
@@ -172,8 +186,61 @@ public class Tree {
 
     }
 
+    // метод распечатки дерева
+    public void printTree() {
+        printPretty(root, "", true);
+    }
 
+    // способ вывода дерева
+    private void printPretty(Node node, String prefix, boolean isTail) {
+        if (node.terminal) {
+            System.out.println(prefix + (isTail ? "└── " : "├── ") + "(word)");
+        }
 
+        for (int i = 0; i < ALPHABET_SIZE; i++) {
+            Node child = node.children[i];
+            if (child != null) {
+                char c = (char) ('a' + i);
+                System.out.println(prefix + (isTail ? "└── " : "├── ") + c);
+                printPretty(child, prefix + (isTail ? "    " : "│   "), true);
+            }
+        }
+    }
+
+    // получение всех слов из Trie
+    public List<String> getAllWords() {
+        StringList result = new StringList();
+        dfs(root, new StringBuilder(), result);
+        return result;
+    }
+
+    // сохраняем слова в фаил
+    public void saveToFile(String filename) {
+        try (PrintWriter out = new PrintWriter(filename)) {
+            List<String> words = getAllWords();
+            for (String w : words) {
+                out.println(w); // запись слова на текущем шаге в буфер PrintWriter
+            }
+            System.out.println("Дерево сохранено в файл: " + filename);
+        } catch (Exception e) {
+            System.out.println("Ошибка сохранения: " + e.getMessage());
+        }
+    }
+
+    // загрузка trie из файла
+    public void loadFromFile(String filename) {
+        try (Scanner sc = new Scanner(new File(filename))) { // new File(filename) - сохраняем путьк файлу. new Scanner() - откываем фаил для чтения
+            while (sc.hasNextLine()) {
+                String w = sc.nextLine().trim();
+                if (!w.isEmpty()) {
+                    insert(w);
+                }
+            }
+            System.out.println("Дерево загружено из файла: " + filename);
+        } catch (Exception e) {
+            System.out.println("Ошибка загрузки: " + e.getMessage());
+        }
+    }
 
 
 }
